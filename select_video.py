@@ -100,6 +100,7 @@ def _get_video_details_batch(youtube, video_ids: list) -> dict:
 def _find_candidate_in_channel(
     youtube, channel_id: str, processed: set,
     min_duration: int = MIN_SOURCE_DURATION_SECONDS,
+    max_duration: int | None = None,
 ):
     """Procura, na playlist configurada do canal (ou nos uploads gerais se
     nenhuma playlist especifica foi definida), o primeiro video que ainda
@@ -124,6 +125,8 @@ def _find_candidate_in_channel(
             info = details.get(video_id)
             if not info or info["duration"] < min_duration:
                 continue
+            if max_duration and info["duration"] > max_duration:
+                continue  # muito longo: a transcricao nao cabe no tempo do job
             return video_id, info["title"]
 
     return None
@@ -134,6 +137,7 @@ def pick_video(
     max_attempts: int = 10,
     processed_path: str = PROCESSED_PATH,
     min_duration: int = MIN_SOURCE_DURATION_SECONDS,
+    max_duration: int | None = None,
 ) -> tuple:
     """Sorteia um canal da allowlist e retorna (video_id, channel_id,
     video_title) de um video LONGO ainda nao processado, dando preferencia
@@ -154,7 +158,8 @@ def pick_video(
             break
         attempts += 1
 
-        found = _find_candidate_in_channel(youtube, channel_id, processed, min_duration)
+        found = _find_candidate_in_channel(
+            youtube, channel_id, processed, min_duration, max_duration)
         if found:
             video_id, title = found
             return video_id, channel_id, title
